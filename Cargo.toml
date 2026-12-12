@@ -1,6 +1,6 @@
 [package]
 name = "tree-detection-counting"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 rust-version = "1.82"
 description = "Module 7 - Tree Detection & Counting Plugin"
@@ -14,6 +14,7 @@ name = "main"
 path = "src/main.rs"
 
 [dependencies]
+aap-geo = { path = "../../crates/aap-geo" }
 font8x8 = "0.3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
 serde = { version = "1", features = ["derive"] }
