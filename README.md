@@ -13,7 +13,7 @@ Tree detection and counting plugin (Module 7) for the Aerial Analytics Platform.
 [![PyTorch](https://img.shields.io/badge/PyTorch-bridge-8B0000?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Module 7](https://img.shields.io/badge/Module-7-D2691E?style=for-the-badge&logo=leaflet&logoColor=white)](https://github.com/Lambdasz/Aerial-Analytics-Platform)
 [![Release](https://img.shields.io/github/v/release/Lambdasz/Aerial-Plugin-Tree-Detection?style=for-the-badge&color=8B0000&label=release)](https://github.com/Lambdasz/Aerial-Plugin-Tree-Detection/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-D2691E?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE.md)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-D2691E?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE.md)
 
 ## Table of Contents
 
@@ -133,4 +133,4 @@ The Rust tests cover all eight features, payload validation, the augmentation pl
 
 Copyright © 2026 Lambdaz.
 
-This plugin is licensed under the MIT License. See [LICENSE.md](LICENSE.md).
+This plugin is licensed under the GNU General Public License v3.0 or later. See [LICENSE.md](LICENSE.md).
