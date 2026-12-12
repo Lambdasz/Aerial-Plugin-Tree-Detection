@@ -1,5 +1,6 @@
 .venv/
 /target/
 /bin/
-# Model weights from a manual download (the app keeps its own copy)
 /models/
+/treedet/
+__pycache__/
