@@ -1,5 +1,11 @@
 # Tree Detection and Counting
 
+> [!WARNING]
+> This plugin was flagged in the project review (December 2026) and is not part of the platform's published release.
+> Several functions cite papers that do not describe them, and this README points to a
+> `references/` folder that does not exist. See
+> [issue #3](https://github.com/Lambdasz/Aerial-Plugin-Tree-Detection/issues/3).
+
 An Aerial Analytics Platform plugin that detects tree crowns in RGB drone imagery, filters them by
 confidence, maps each tree to WGS84 coordinates, and counts the trees and computes their density.
 
