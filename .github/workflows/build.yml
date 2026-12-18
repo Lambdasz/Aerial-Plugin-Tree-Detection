@@ -1,0 +1,105 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Release features
+        id: meta
+        run: echo "features=$(sed -n 's/^release-features *= *\[\(.*\)\]/\1/p' Cargo.toml | tr -d '" ')" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: cargo test --locked ${{ steps.meta.outputs.features && format('--features {0}', steps.meta.outputs.features) || '' }}
+      - name: Clippy
+        run: cargo clippy --locked --all-targets ${{ steps.meta.outputs.features && format('--features {0}', steps.meta.outputs.features) || '' }} -- -D warnings
+
+  zip:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x86_64
+          - os: macos-latest
+            platform: macos-aarch64
+          - os: windows-latest
+            platform: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and pack
+        run: |
+          set -euo pipefail
+          field() { sed -n "s/^  $1: *//p" plugin.yaml | head -1 | tr -d "\"'\r"; }
+          id=$(field id); version=$(field version); entry=$(field entrypoint)
+          features=$(sed -n 's/^release-features *= *\[\(.*\)\]/\1/p' Cargo.toml | tr -d '" ')
+          exe=""; [ "$RUNNER_OS" = "Windows" ] && exe=".exe"
+          bin=$(basename "$entry")
+          cargo build --release --locked --bin "$bin" ${features:+--features "$features"}
+          stage="$RUNNER_TEMP/stage"; rm -rf "$stage"; mkdir -p "$stage/$(dirname "$entry")"
+          cp "target/release/$bin$exe" "$stage/$entry$exe"
+          chmod 755 "$stage/$entry$exe"
+          cp plugin.yaml "$stage/"
+          for extra in bridge models config.yaml; do
+            if [ -e "$extra" ]; then cp -R "$extra" "$stage/"; fi
+          done
+          # Model weights are downloaded by the app, never bundled.
+          find "$stage" -type f \( -iname '*.onnx' -o -iname '*.pt' -o -iname '*.pth' -o -iname '*.ckpt' -o -iname '*.safetensors' -o -iname '*.h5' \) -delete
+          mkdir -p dist
+          zip_name="$id-$version-${{ matrix.platform }}.zip"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            (cd "$stage" && 7z a -tzip -bso0 "$GITHUB_WORKSPACE/dist/$zip_name" .)
+          else
+            (cd "$stage" && zip -q -r -X "$GITHUB_WORKSPACE/dist/$zip_name" .)
+          fi
+          echo "packed $zip_name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zip-${{ matrix.platform }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: zip
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches plugin.yaml
+        run: |
+          version=$(sed -n 's/^  version: *//p' plugin.yaml | head -1 | tr -d "\"'")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match plugin.yaml version $version" >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach zips to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip --clobber

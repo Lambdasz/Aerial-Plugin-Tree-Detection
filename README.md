@@ -16,9 +16,9 @@ confidence, maps each tree to WGS84 coordinates, and counts the trees and comput
 
 ## Install
 
-1. Build and pack the plugin from the repository root: `npm run plugins:build && npm run plugins:pack`.
-2. Open the **Plugin Manager** in the app and install
-   `plugins/dist/tree-detection-counting-1.4.0-<os>-<arch>.zip`.
+1. Download `tree-detection-counting-<version>-<os>-<arch>.zip` for your system from the
+   [Releases](https://github.com/Lambdasz/Aerial-Plugin-Tree-Detection/releases) page.
+2. Open the **Plugin Manager** in the app and install that zip.
 3. Confirm the model download when the Plugin Manager asks for it.
 
 The plugin is written in Rust: payload parsing, image preprocessing, canopy filtering,
@@ -28,10 +28,18 @@ feature, as in Module 8), from a model exported once by
 [`training/export_onnx.py`](training/export_onnx.py). Python is only needed to train or export a
 model, never to run the plugin. A build without the `onnx` feature still runs the `stub` detector.
 
+## Releases
+
+Pushing a `v<version>` tag that matches `metadata.version` in `plugin.yaml` runs
+`.github/workflows/build.yml`, which tests the plugin and attaches the Linux, macOS and Windows zips
+to the release. `aap-geo` comes from the
+[Aerial Analytics Platform repository](https://github.com/Lambdasz/Aerial-Analytics-Platform) as a git dependency pinned to one commit;
+move the `rev` in `Cargo.toml` to pick up a newer version.
+
 ## Structure
 
 ```text
-plugins/tree_detection/
+Aerial-Plugin-Tree-Detection/
 ├── plugin.yaml                  # Unified contract (metadata, runtime, parameters, inputs, outputs, examples)
 ├── config.yaml                  # Overlay style (colours in RGB)
 ├── Cargo.toml
@@ -47,14 +55,13 @@ plugins/tree_detection/
 
 ## Setup
 
-`npm run plugins:build` builds the binary with the `onnx` feature (listed in `Cargo.toml` under
-`[package.metadata.aap] release-features`) and copies it to `bin/main`, where `plugin.yaml` points.
-By hand:
+Build the binary with the `onnx` feature (listed in `Cargo.toml` under
+`[package.metadata.aap] release-features`) and copy it to `bin/main`, where `plugin.yaml` points:
 
 ```bash
-cargo build --release --features onnx --manifest-path plugins/tree_detection/Cargo.toml
-mkdir -p plugins/tree_detection/bin
-cp plugins/tree_detection/target/release/main plugins/tree_detection/bin/main
+cargo build --release --features onnx
+mkdir -p bin
+cp target/release/main bin/main
 ```
 
 The build downloads ONNX Runtime once and links it into the binary, so the plugin needs no Python,
@@ -66,7 +73,7 @@ The model is not shipped with the plugin. `plugin.yaml` lists it under `assets:`
 it in `<app-data-dir>/plugin_assets/tree-detection-counting/` and passes that folder to every run
 in `AAP_PLUGIN_ASSETS_DIR`, so reinstalling or rebuilding the plugin keeps it, and runs never reach
 the network. Outside the app (CLI, source checkout), put the file at
-`plugins/tree_detection/models/deepforest-tree.onnx` (gitignored), or set `AAP_PLUGIN_ASSETS_DIR`
+`models/deepforest-tree.onnx` (gitignored), or set `AAP_PLUGIN_ASSETS_DIR`
 to a folder that holds `models/deepforest-tree.onnx`. Where the file is looked up is in
 [`src/assets.rs`](src/assets.rs). To make the file yourself, see
 [Exporting the model](training/README.md#5-export-to-onnx).
@@ -75,10 +82,10 @@ to a folder that holds `models/deepforest-tree.onnx`. Where the file is looked u
 
 ```bash
 # Healthcheck (Module 2 calls this before showing the plugin as active)
-plugins/tree_detection/bin/main --healthcheck
+bin/main --healthcheck
 
 # Analysis (YAML payload in -> YAML result + PNG overlay + GeoJSON out)
-plugins/tree_detection/bin/main --input <payload.yaml> --output <result.yaml>
+bin/main --input <payload.yaml> --output <result.yaml>
 ```
 
 The healthcheck reports `healthy` when `plugin.yaml` and `config.yaml` are usable, the binary was
@@ -117,8 +124,8 @@ boxes match the earlier PyTorch bridge (same tree count, boxes within 0.002 px).
 ## Tests
 
 ```bash
-cargo test --manifest-path plugins/tree_detection/Cargo.toml --features onnx   # plugin (no Python needed)
-cd plugins/tree_detection && python -m unittest discover -s tests -v   # training tools
+cargo test --features onnx   # plugin (no Python needed)
+python -m unittest discover -s tests -v   # training tools
 ```
 
 The Rust tests cover all eight features, payload validation, the augmentation plan and box mapping,
@@ -130,7 +137,7 @@ function, so the tests need neither the model file nor ONNX Runtime.
 
 `plugin.yaml` conforms to `schemas/plugin.schema.yaml`, and the runtime `--input`/`--output` files
 conform to `schemas/execution_payload.schema.yaml` and `schemas/execution_result.schema.yaml`
-(validated by Module 2 in `cargo test --manifest-path src-tauri/Cargo.toml`).
+(the app checks `plugin.yaml` against the schema when it installs the plugin).
 
 ## Design (functional programming)
 
@@ -153,7 +160,7 @@ conform to `schemas/execution_payload.schema.yaml` and `schemas/execution_result
 
 Every mathematical formula, image transform, geospatial projection, detection post-processing step,
 and the pretrained model in `src/` is cited inline (`// Ref:`) and archived as open-access PDFs in
-`plugins/tree_detection/references/`:
+`references/`:
 
 1. **Weinstein et al. (2020)** _(Model origin)_ — _DeepForest: A Python package for RGB deep
    learning tree crown delineation_, Methods in Ecology and Evolution, 11(12), 1743–1751,

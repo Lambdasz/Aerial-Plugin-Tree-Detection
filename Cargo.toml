@@ -25,7 +25,7 @@ directml = ["onnx", "ort/directml"]
 release-features = ["onnx"]
 
 [dependencies]
-aap-geo = { path = "../../crates/aap-geo" }
+aap-geo = { git = "https://github.com/Lambdasz/Aerial-Analytics-Platform", rev = "6f16a6b3904792d18b160774ecbdeca461b9d58d" }
 font8x8 = "0.3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
 rayon = "1.10"
